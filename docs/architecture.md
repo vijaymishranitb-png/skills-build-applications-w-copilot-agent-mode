@@ -30,13 +30,13 @@ OctoFit Tracker is a three-tier application for a school fitness program. The st
 
 Implementation order: **Data -> Logic -> Presentation**. Each tier keeps its responsibility and communicates through the existing API contracts.
 
-- **Presentation tier decision:** Keep React pages and shared API calls in `octofit-tracker/frontend/src`. Render API data and provide accessible loading, empty, and error states.
-- **Logic tier decision:** Keep request handling in the Express routes and business rules in backend services. Validate requests and references before persistence, and return deliberate 4xx responses for invalid input.
-- **Data tier decision:** Enforce required fields and model constraints in the Mongoose models. Preserve MongoDB on port `27017`, the API on port `8000`, and Vite on port `5173`.
-- **Activity tracking approach:** Validate the submitted user and team IDs and confirm both records exist; store the submitted activity fields with computed points and an occurrence date.
-- **Team management approach:** Require a name, retain the submitted name and mascot, and preserve the members array when creating and listing teams.
-- **Leaderboard approach:** Aggregate activity points by team, order highest first, and return each team's name, total, and 1-based rank.
-- **Workout suggestions approach:** Match the requested email to a user and recommend workouts based on their goal or recent activity, with an explanatory reason; return a 4xx for an unknown user.
+- Presentation tier decision: Use React and Vite in `octofit-tracker/frontend/src` to display activities, teams, the leaderboard, and workout suggestions. Use the shared API client to call relative `/api` endpoints, which Vite proxies to the Express API on port `8000` (with `VITE_API_BASE_URL` available as an override). Each page will announce loading, show a meaningful empty state, and expose API failures as accessible errors. Verify the frontend with `npm test --prefix octofit-tracker/frontend` (including `tests/app.contract.test.tsx`) and `npm run build --prefix octofit-tracker/frontend`.
+- Logic tier decision: Keep request handling in the Express routes and business rules in backend services. Validate requests and references before persistence, and return deliberate 4xx responses for invalid input.
+- Data tier decision: Enforce required fields and model constraints in the Mongoose models. Preserve MongoDB on port `27017`, the API on port `8000`, and Vite on port `5173`.
+- Activity tracking approach: Validate the submitted user and team IDs and confirm both records exist; store the submitted activity fields with computed points and an occurrence date.
+- Team management approach: Require a name, retain the submitted name and mascot, and preserve the members array when creating and listing teams.
+- Leaderboard approach: Aggregate activity points by team, order highest first, and return each team's name, total, and 1-based rank.
+- Workout suggestions approach: Match the requested email to a user and recommend workouts based on their goal or recent activity, with an explanatory reason; return a 4xx for an unknown user.
 
 ### Baseline failures
 
