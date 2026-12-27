@@ -28,22 +28,28 @@ OctoFit Tracker is a three-tier application for a school fitness program. The st
 
 ## Implementation decisions
 
-Record your plan here before editing code.
+Implementation order: **Data -> Logic -> Presentation**. Each tier keeps its responsibility and communicates through the existing API contracts.
 
-- Presentation tier decision:
-- Logic tier decision:
-- Data tier decision:
-- Activity tracking approach:
-- Team management approach:
-- Leaderboard approach:
-- Workout suggestions approach:
+- Presentation tier decision: Use React and Vite in `octofit-tracker/frontend/src` to display activities, teams, the leaderboard, and workout suggestions. Use the shared API client to call relative `/api` endpoints, which Vite proxies to the Express API on port `8000` (with `VITE_API_BASE_URL` available as an override). Each page will announce loading, show a meaningful empty state, and expose API failures as accessible errors. Verify the frontend with `npm test --prefix octofit-tracker/frontend` (including `tests/app.contract.test.tsx`) and `npm run build --prefix octofit-tracker/frontend`.
+- Logic tier decision: Keep request handling in the Express routes and business rules in backend services. Validate requests and references before persistence, and return deliberate 4xx responses for invalid input.
+- Data tier decision: Enforce required fields and model constraints in the Mongoose models. Preserve MongoDB on port `27017`, the API on port `8000`, and Vite on port `5173`.
+- Activity tracking approach: Validate the submitted user and team IDs and confirm both records exist; store the submitted activity fields with computed points and an occurrence date.
+- Team management approach: Require a name, retain the submitted name and mascot, and preserve the members array when creating and listing teams.
+- Leaderboard approach: Aggregate activity points by team, order highest first, and return each team's name, total, and 1-based rank.
+- Workout suggestions approach: Match the requested email to a user and recommend workouts based on their goal or recent activity, with an explanatory reason; return a 4xx for an unknown user.
+
+### Baseline failures
+
+- **Data tier:** `tests/data.contract.test.ts` has 4 failing validation tests (User, Team, Activity, and Workout required fields). The seed/idempotency test passes; keep that behavior intact.
+- **Logic tier:** `tests/api.contract.test.ts` has 4 failing tests: activity and team validation return `501`, the leaderboard is empty, and workout suggestions do not follow the requested user's activity/goal.
+- **Presentation tier:** `tests/app.contract.test.tsx` has 15 failing tests: API-backed content and per-page loading, empty, and accessible error states are missing.
+- **Builds:** Both backend and frontend builds pass at baseline.
 
 ## Test plan
 
-Record the commands you run and what each failure means.
+Run checks in implementation order; a failing contract test identifies behavior still missing in that tier, while a build failure indicates a type-check or production-build problem.
 
-- Data-tier command: `npm run test:data --prefix octofit-tracker/backend`
-- API command: `npm run test:api --prefix octofit-tracker/backend`
-- Frontend command: `npm test --prefix octofit-tracker/frontend`
-- Backend build command: `npm run build --prefix octofit-tracker/backend`
-- Frontend build command: `npm run build --prefix octofit-tracker/frontend`
+1. **After the Data stage:** Run `npm run test:data --prefix octofit-tracker/backend` and `npm run build --prefix octofit-tracker/backend`. The data tests must pass, including the existing seed/idempotency test.
+2. **After the Logic stage:** Run `npm run test:data --prefix octofit-tracker/backend`, `npm run test:api --prefix octofit-tracker/backend`, and `npm run build --prefix octofit-tracker/backend`. This rechecks the data-tier behavior while verifying API contracts and backend compilation.
+3. **After the Presentation stage:** Run `npm test --prefix octofit-tracker/frontend` and `npm run build --prefix octofit-tracker/frontend` to verify page behavior, accessibility states, types, and the production bundle.
+4. **Final regression check:** Rerun all five commands above (data tests, API tests, frontend tests, backend build, and frontend build) after the complete implementation.
