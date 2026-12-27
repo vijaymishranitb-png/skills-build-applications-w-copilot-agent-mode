@@ -8,6 +8,7 @@ type Props = {
   endpoint: string;
   collection: string;
   emptyMessage: string;
+  load?: () => Promise<unknown>;
 };
 
 function isRecord(value: unknown): value is ApiItem {
@@ -20,7 +21,7 @@ function displayValue(value: unknown) {
   return String(value);
 }
 
-export function CapabilityCard({ title, description, endpoint, collection, emptyMessage }: Props) {
+export function CapabilityCard({ title, description, endpoint, collection, emptyMessage, load }: Props) {
   const [items, setItems] = useState<ApiItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -31,7 +32,7 @@ export function CapabilityCard({ title, description, endpoint, collection, empty
     setError(null);
     setItems([]);
 
-    getJson<unknown>(endpoint)
+    (load ? load() : getJson<unknown>(endpoint))
       .then((response) => {
         if (!isRecord(response)) throw new Error('Unexpected API response');
         const records = response[collection];
@@ -48,7 +49,7 @@ export function CapabilityCard({ title, description, endpoint, collection, empty
     return () => {
       active = false;
     };
-  }, [collection, endpoint]);
+  }, [collection, endpoint, load]);
 
   return (
     <section className="card h-100">
